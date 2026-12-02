@@ -70,8 +70,8 @@ fun HeatAlarmCard(on: Boolean, onChange: (Boolean) -> Unit) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("Heat alarm", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Alert me when the battery hits %.0f °C while charging, even with the app closed."
-                        .format(HeatAlarm.ALARM_AT),
+                    "Alert me when the battery hits %.0f °C while charging, even with the app closed. Checks every %d minutes."
+                        .format(HeatAlarm.ALARM_AT, HeatAlarm.CHECK_EVERY_MINUTES),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }

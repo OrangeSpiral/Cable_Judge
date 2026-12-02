@@ -14,8 +14,11 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -35,12 +38,14 @@ fun CableJudgeApp(vm: CableJudgeViewModel = viewModel()) {
     val cables by vm.cables.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val context = LocalContext.current
-    val alarmOn by HeatAlarm.running.collectAsStateWithLifecycle()
+    var alarmOn by remember { mutableStateOf(HeatAlarm.isEnabled(context)) }
+    LaunchedEffect(Unit) { HeatAlarm.setUpNotifications(context) }
 
     // Android 13+ asks the user before an app may show notifications. The alarm is useless without them.
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
             HeatAlarm.start(context)
+            alarmOn = true
         } else {
             Toast.makeText(context, "Allow notifications for Cable Judge in Settings so the heat alarm can warn you.", Toast.LENGTH_LONG).show()
         }
@@ -49,9 +54,15 @@ fun CableJudgeApp(vm: CableJudgeViewModel = viewModel()) {
         val needsPermission = Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         when {
-            !on -> HeatAlarm.stop(context)
+            !on -> {
+                HeatAlarm.stop(context)
+                alarmOn = false
+            }
             needsPermission -> askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-            else -> HeatAlarm.start(context)
+            else -> {
+                HeatAlarm.start(context)
+                alarmOn = true
+            }
         }
     }
 
